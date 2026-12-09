@@ -64,11 +64,21 @@ class AnchoredOverlay extends StatelessWidget {
           overlayBuilder: (overlayContext) {
             // To calculate the "anchor" point we grab the render box of
             // our parent Container and then we find the center of that box.
-            final box = context.findRenderObject() as RenderBox;
-            final topLeft =
-                box.size.topLeft(box.localToGlobal(const Offset(0.0, 0.0)));
-            final bottomRight =
-                box.size.bottomRight(box.localToGlobal(const Offset(0.0, 0.0)));
+            final box = context.findRenderObject() as RenderBox?;
+            // The target (or an ancestor) may not be laid out yet, e.g. while
+            // a sheet or page animates in. Skip this frame; the overlay is
+            // rebuilt on the next one.
+            if (box == null || !box.attached || !box.hasSize) {
+              return const SizedBox.shrink();
+            }
+            final Offset origin;
+            try {
+              origin = box.localToGlobal(Offset.zero);
+            } catch (_) {
+              return const SizedBox.shrink();
+            }
+            final topLeft = box.size.topLeft(origin);
+            final bottomRight = box.size.bottomRight(origin);
             Rect anchorBounds;
             anchorBounds = (topLeft.dx.isNaN ||
                     topLeft.dy.isNaN ||
